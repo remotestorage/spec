@@ -4,7 +4,7 @@ Document: draft-dejong-remotestorage-28                  (independent)
                                                          (independent)
                                                               S. Kippe
 Intended Status: Proposed Standard                       (independent)
-Expires: 3 July 2027                                 30 December 2026
+Expires: 3 July 2027                                  30 December 2026
 
 
                           remoteStorage 1.0
