@@ -1,20 +1,21 @@
-const version = 26;
-const day = 15;
-const expiresDay = 18;
+// Usage: node build.js [YYYY-MM-DD]
+// The date is the day of submission; it defaults to today (UTC).
+const version = 28;
+const daysValid = 185;
 const fileName =  `./release/draft-dejong-remotestorage-${version}.txt`;
 
-if (version % 2 === 0) {
-  month = 'December';
-  expiresMonth = 'June';
-} else {
-  month = 'June';
-  expiresMonth = 'December';
-}
-const year = Math.floor(2013 + (version - 1) / 2);
-const expiresYear = Math.floor(2013 + version / 2);
-const date = `${day} ${month} ${year}`;
-const expires = `${expiresDay} ${expiresMonth} ${expiresYear}`;
-const monthYear = (month  === 'June' ? '    ' : '') + month + ' ' + year;
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+const format = d =>
+  `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+
+const submission = process.argv[2] ? new Date(process.argv[2]) : new Date();
+const expiry = new Date(submission.getTime() + daysValid * 24 * 3600 * 1000);
+const year = submission.getUTCFullYear();
+const date = format(submission);
+const expires = format(expiry);
+const month = months[submission.getUTCMonth()];
+const monthYear = `${month} ${year}`.padStart(13);
 
 var fs = require('fs'),
   lines = fs.readFileSync('source.txt').toString().split('\n'),
