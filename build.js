@@ -9,7 +9,7 @@ const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 const format = d =>
   `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 
-const input = process.argv[2] || new Date().toISOString().slice(0, 10);
+const input = process.argv[2] ?? new Date().toISOString().slice(0, 10);
 const submission = new Date(input);
 // The round trip also rejects dates like 2026-02-30, which Date accepts.
 if (!/^\d{4}-\d{2}-\d{2}$/.test(input) || isNaN(submission) ||
