@@ -1,0 +1,1376 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- build.js fills in the version and the date, see README.md. -->
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" version="3"
+     docName="draft-dejong-remotestorage-${VERSION}" category="std"
+     submissionType="IETF" consensus="true" ipr="trust200902" xml:lang="en"
+     tocInclude="true" tocDepth="2" symRefs="true" sortRefs="false">
+
+  <front>
+    <title abbrev="remoteStorage">remoteStorage 1.0</title>
+    <seriesInfo name="Internet-Draft" value="draft-dejong-remotestorage-${VERSION}"/>
+    <author fullname="Michiel B. de Jong" initials="M. B." surname="de Jong">
+      <organization>(independent)</organization>
+      <address>
+        <email>michiel@unhosted.org</email>
+      </address>
+    </author>
+    <author fullname="F. Kooman" initials="F." surname="Kooman">
+      <organization>(independent)</organization>
+      <address>
+        <email>fkooman@tuxed.net</email>
+      </address>
+    </author>
+    <author fullname="S. Kippe" initials="S." surname="Kippe">
+      <organization>(independent)</organization>
+      <address>
+        <email>sebastian@kip.pe</email>
+      </address>
+    </author>
+    <date year="${YEAR}" month="${MONTH}" day="${DAY}"/>
+    <abstract>
+      <t>
+        This draft describes a protocol by which client-side applications,
+        running inside a web browser, can communicate with a data storage
+        server that is hosted on a different domain name. This way, the
+        provider of a web application need not also play the role of data
+        storage provider. The protocol supports storing, retrieving, and
+        removing individual documents, as well as listing the contents of an
+        individual folder, and access control is based on bearer tokens.
+      </t>
+    </abstract>
+  </front>
+
+  <middle>
+    <section anchor="introduction">
+      <name>Introduction</name>
+      <t>
+        Many services for data storage are available over the Internet. This
+        specification describes a vendor-independent interface for such
+        services. It is based on HTTPS, CORS and bearer tokens. The metaphor
+        for addressing data on the storage is that of folders containing
+        documents and subfolders. The actions the interface exposes are:
+      </t>
+      <ul spacing="normal">
+        <li>
+          GET a folder: retrieve the names and current versions of the
+          documents and subfolders currently contained by the folder
+        </li>
+        <li>
+          GET a document: retrieve its content type, current version, and
+          contents
+        </li>
+        <li>
+          PUT a document: store a new version, its content type, and contents,
+          conditional on the current version
+        </li>
+        <li>
+          DELETE a document: remove it from the storage, conditional on the
+          current version
+        </li>
+        <li>
+          HEAD a folder or document: like GET, but omitting the response body
+        </li>
+      </ul>
+      <t>
+        The exact details of these five actions are described in this
+        specification.
+      </t>
+    </section>
+
+    <section anchor="terminology">
+      <name>Terminology</name>
+      <t>
+        The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>",
+        "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>",
+        "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>",
+        "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>",
+        "<bcp14>MAY</bcp14>", and "<bcp14>OPTIONAL</bcp14>" in this document
+        are to be interpreted as described in RFC 2119 <xref target="WORDS"/>.
+      </t>
+      <t>
+        "<bcp14>SHOULD</bcp14>" and "<bcp14>SHOULD NOT</bcp14>" are
+        appropriate when valid exceptions to a general requirement are known
+        to exist or appear to exist, and it is infeasible or impractical to
+        enumerate all of them. However, they should not be interpreted as
+        permitting implementors to fail to implement the general requirement
+        when such failure would result in interoperability failure.
+      </t>
+    </section>
+
+    <section anchor="storage-model">
+      <name>Storage model</name>
+      <t>
+        The server stores data in nodes that form a tree structure. Internal
+        nodes are called 'folders' and leaf nodes are called 'documents'. For
+        a folder, the server stores references to nodes contained in the
+        folder, and it should be able to produce a list of them, with for each
+        contained item:
+      </t>
+      <ul spacing="compact">
+        <li>
+          item name
+        </li>
+        <li>
+          item type (folder or document)
+        </li>
+        <li>
+          current version (ETag)
+        </li>
+      </ul>
+      <t>
+        The list also contains, for each document in the list:
+      </t>
+      <ul spacing="compact">
+        <li>
+          content type (media type, a.k.a. MIME type)
+        </li>
+        <li>
+          content length
+        </li>
+        <li>
+          last-modified date
+        </li>
+      </ul>
+      <t>
+        Apart from this folder and document metadata, the server should also
+        be able to produce the current content of each document.
+      </t>
+    </section>
+
+    <section anchor="requests">
+      <name>Requests</name>
+      <t>
+        Client-to-server requests <bcp14>SHOULD</bcp14> be made over HTTPS
+        <xref target="HTTPS"/>, and servers <bcp14>MUST</bcp14> comply with
+        HTTP/1.1 <xref target="HTTP11"/>. Specifically, they
+        <bcp14>MUST</bcp14> support chunked transfer coding on PUT requests.
+        Servers <bcp14>MAY</bcp14> also offer an optional switch to HTTP/2
+        <xref target="HTTP2"/>.
+      </t>
+      <t>
+        A request is considered successful if the HTTP response code is in the
+        2xx range (e.g. 200 OK, 201 Created), and unsuccessful if an error
+        occurred or a condition was not met, e.g. response code 404 Not Found,
+        304 Not Modified.
+      </t>
+      <t>
+        The root folder of the storage tree is represented by the following
+        URL:
+      </t>
+      <artwork><![CDATA[
+URI_ENCODE( <storage_root> '/' )
+]]></artwork>
+      <t>
+        Subsequently, let &lt;parent_folder&gt; be the URL of a folder,
+        i.e.&#160;ends with a '/', then the URL of an item contained in it is:
+      </t>
+      <artwork><![CDATA[
+URI_ENCODE( <parent_folder> <document_name> )
+]]></artwork>
+      <t>
+        for a document, or:
+      </t>
+      <artwork><![CDATA[
+URI_ENCODE( <parent_folder> <folder_name> '/' )
+]]></artwork>
+      <t>
+        for a folder.
+      </t>
+      <t>
+        If a document with document_name &lt;x&gt; exists, then no folder with
+        folder_name &lt;x&gt; can exist in the same parent folder, and vice
+        versa.
+      </t>
+      <t>
+        Item names <bcp14>MAY</bcp14> contain all characters, before
+        URI_ENCODE, except '/' and the null character '\0' and
+        <bcp14>MUST NOT</bcp14> have zero length. Item names
+        <bcp14>MUST NOT</bcp14> be equal to '.' or to '..', as those have a
+        special semantic in URIs
+        (<xref target="URI" section="5.2.4" sectionFormat="of"/>).
+      </t>
+      <t>
+        A document description is a map containing one string-valued 'ETag'
+        field, one string-valued 'Content-Type', one integer-valued
+        'Content-Length' field, and one string-valued 'Last-Modified' field.
+        They represent the document's current version, its content type, its
+        content length, and last-modified date respectively. The last-modified
+        date <bcp14>MUST</bcp14> be formatted as HTTP-date
+        (<xref target="HTTP" section="5.6.7" sectionFormat="of"/>). Note that
+        content length is measured in octets (bytes), not in characters.
+      </t>
+      <t>
+        A folder description is a map containing a string-valued 'ETag' field,
+        representing the folder's current version.
+      </t>
+      <t>
+        A successful GET request to a folder <bcp14>MUST</bcp14> be responded
+        to with a JSON-LD <xref target="JSON-LD"/> document (content type
+        'application/ld+json'), containing as its 'items' field a map in which
+        contained documents appear as entries &lt;item_name&gt; which map to a
+        document description, and contained non-empty folders appear as
+        entries &lt;item_name&gt; '/' which map to a folder description. It
+        <bcp14>MUST</bcp14> also contain an '@context' field with the value
+        'http://remotestorage.io/spec/folder-description'. For instance:
+      </t>
+      <sourcecode type="json"><![CDATA[
+{
+  "@context": "http://remotestorage.io/spec/folder-description",
+  "items": {
+    "abc": {
+      "ETag": "DEADBEEFDEADBEEFDEADBEEF",
+      "Content-Type": "image/jpeg",
+      "Content-Length": 82352,
+      "Last-Modified": "Sat, 02 Jun 2018 15:58:23 GMT"
+    },
+    "def/": {
+      "ETag": "1337ABCD1337ABCD1337ABCD"
+    }
+  }
+}
+]]></sourcecode>
+      <t>
+        ETags in folder descriptions <bcp14>MUST</bcp14> omit the double
+        quotes surrounding the value in HTTP headers.
+      </t>
+      <t>
+        GET requests to empty folders <bcp14>SHOULD</bcp14> be responded to
+        with a folder description with no items (the items field set to '{}').
+        However, an empty folder <bcp14>MUST NOT</bcp14> be listed as an item
+        in its parent folder.
+      </t>
+      <t>
+        PUT and DELETE requests only need to be made to documents, and never
+        to folders. A document PUT will make all ancestor folders along its
+        path become non-empty; deleting the last document from a subtree will
+        make that whole subtree become empty. Folders will therefore show up
+        in their parent folder descriptions if and only if their subtree
+        contains at least one document.
+      </t>
+      <t>
+        In contexts outside of this document, non-empty folders may be called
+        'existent', while empty folders may be called 'non-existent'.
+      </t>
+      <t>
+        A successful GET request to a document <bcp14>SHOULD</bcp14> be
+        responded to with the full document contents in the body, the
+        document's content type in a 'Content-Type' header, its content length
+        in octets (not in characters) in a 'Content-Length' header, and the
+        document's current version as a strong ETag in an 'ETag' header.
+      </t>
+      <t>
+        Note that the use of strong ETags prohibits changing the response body
+        based on request headers; in particular, the server will not be able
+        to serve the same document uncompressed to some clients and compressed
+        to other clients when requested, since the two bodies would not be
+        identical byte-for-byte.
+      </t>
+      <t>
+        Servers <bcp14>MAY</bcp14> support Content-Range headers
+        <xref target="RANGE"/> on GET requests, but whether or not they do
+        <bcp14>SHOULD</bcp14> be announced both through the
+        "http://tools.ietf.org/html/rfc7233" option mentioned below in
+        <xref target="application-first-bearer-token-issuance"/> and through
+        the HTTP 'Accept-Ranges' response header.
+      </t>
+      <t>
+        A successful PUT request to a document <bcp14>MUST</bcp14> result in:
+      </t>
+      <ul spacing="compact">
+        <li>
+          the request body being stored as the document's new content,
+        </li>
+        <li>
+          parent and further ancestor folders being silently created as
+          necessary, with the document (name and version) being added to its
+          parent folder, and each folder added to its subsequent parent,
+        </li>
+        <li>
+          the value of its Content-Type header being stored as the document's
+          new content type,
+        </li>
+        <li>
+          its version being updated, as well as that of its parent folder and
+          further ancestor folders, using a strong validator
+          <xref target="HTTP" section="8.8" sectionFormat="comma"/>.
+        </li>
+      </ul>
+      <t>
+        If no valid Content-Type header was received as part of a PUT request,
+        the server <bcp14>MAY</bcp14> refuse to process the request, and
+        instead respond with a descriptive error message in the body, as well
+        as an HTTP response code from the 4xx range.
+      </t>
+      <t>
+        RemoteStorage does not place any restrictions on the value of
+        Content-Type other than what is defined in
+        <xref target="HTTP" section="8.3" sectionFormat="comma"/>.
+      </t>
+      <t>
+        The response <bcp14>MUST</bcp14> contain a strong ETag header, with
+        the document's new version (for instance a hash of its contents) as
+        its value.
+      </t>
+      <t>
+        A successful DELETE request to a document <bcp14>MUST</bcp14> result
+        in:
+      </t>
+      <ul spacing="compact">
+        <li>
+          the deletion of that document from the storage, and from its parent
+          folder,
+        </li>
+        <li>
+          silent deletion of the parent folder if it is left empty by this,
+          and so on for further ancestor folders,
+        </li>
+        <li>
+          the version of its parent folder being updated, as well as that of
+          further ancestor folders.
+        </li>
+      </ul>
+      <t>
+        A successful HEAD request <bcp14>SHOULD</bcp14> be responded to like
+        to the equivalent GET request, but omitting the response body.
+      </t>
+      <t>
+        A successful OPTIONS request <bcp14>SHOULD</bcp14> be responded to as
+        described in the CORS section below.
+      </t>
+    </section>
+
+    <section anchor="response-codes">
+      <name>Response codes</name>
+      <t>
+        Response codes <bcp14>SHOULD</bcp14> be given as defined by
+        <xref target="HTTP" section="15" sectionFormat="comma"/> and
+        <xref target="BEARER" section="3.1" sectionFormat="comma"/>. The
+        following is a non-normative list of status codes that are likely to
+        occur in practice:
+      </t>
+      <ul spacing="compact">
+        <li>
+          2xx for all successful requests.
+        </li>
+        <li>
+          304 for a conditional GET request whose precondition fails (see
+          "Versioning" below),
+        </li>
+        <li>
+          401 for all requests that require a valid bearer token and where no
+          valid one was sent (see also
+          <xref target="BEARER" section="3.1" sectionFormat="comma"/>),
+        </li>
+        <li>
+          403 for all requests that have insufficient scope, e.g. accessing a
+          &lt;module&gt; for which no scope was obtained, or accessing data
+          outside the user's &lt;storage_root&gt;,
+        </li>
+        <li>
+          404 for all DELETE, GET and HEAD requests to documents that do not
+          exist on the storage,
+        </li>
+        <li>
+          409 for a PUT request where any folder name in the path clashes with
+          an existing document's name at the same level, or where the document
+          name coincides with an existing folder's name at the same level.
+        </li>
+        <li>
+          412 for a conditional PUT or DELETE request whose precondition fails
+          (see "Versioning" below),
+        </li>
+        <li>
+          413 if the payload is too large, e.g. when the server has a maximum
+          upload size for documents
+        </li>
+        <li>
+          414 if the request URI is too long,
+        </li>
+        <li>
+          416 if Range requests are supported by the server and the Range
+          request can not be satisfied,
+        </li>
+        <li>
+          429 if the client makes too frequent requests or is suspected of
+          malicious activity,
+        </li>
+        <li>
+          4xx for all malformed requests, e.g. reserved characters in the path
+          <xref target="URI" section="2.2" sectionFormat="comma"/>, as well as
+          for all PUT and DELETE requests to folders,
+        </li>
+        <li>
+          500 if an internal server error occurred,
+        </li>
+        <li>
+          507 in case the account is over its storage quota,
+        </li>
+      </ul>
+      <t>
+        Clients <bcp14>SHOULD</bcp14> also handle the case where a response
+        takes too long to arrive, or where no response is received at all.
+      </t>
+    </section>
+
+    <section anchor="versioning">
+      <name>Versioning</name>
+      <t>
+        All successful GET, HEAD, PUT and DELETE requests <bcp14>MUST</bcp14>
+        return an 'ETag' header <xref target="HTTP"/> with, in the case of GET
+        and HEAD the current version, in the case of PUT, the new version, and
+        in case of DELETE, the version that was deleted. All successful GET
+        requests <bcp14>MUST</bcp14> return a 'Cache-Control: no-cache'
+        header, except for requests in the 'public' subtree which
+        <bcp14>MUST</bcp14> return a 'Cache-Control: no-cache, public' header.
+        PUT and DELETE requests <bcp14>MAY</bcp14> have an 'If-Match' request
+        header <xref target="COND"/>, and <bcp14>MUST</bcp14> fail with a 412
+        response code if that does not match the document's current version.
+      </t>
+      <t>
+        GET requests <bcp14>MAY</bcp14> have a comma-separated list of
+        revisions in an 'If-None-Match' header <xref target="COND"/>, and
+        <bcp14>SHOULD</bcp14> be responded to with a 304 response if that list
+        includes the document or folder's current version. A PUT request
+        <bcp14>MAY</bcp14> have an 'If-None-Match: *' header
+        <xref target="COND"/>, in which case it <bcp14>MUST</bcp14> fail with
+        a 412 response code if the document already exists.
+      </t>
+      <t>
+        A provider <bcp14>MAY</bcp14> offer version rollback functionality to
+        its users, but this specification does not define the interface for
+        that.
+      </t>
+    </section>
+
+    <section anchor="cors-headers">
+      <name>CORS headers</name>
+      <t>
+        All responses <bcp14>MUST</bcp14> carry CORS headers
+        <xref target="CORS"/>. The server <bcp14>MUST</bcp14> also reply to
+        preflight OPTIONS requests as per CORS.
+      </t>
+    </section>
+
+    <section anchor="session-description">
+      <name>Session description</name>
+      <t>
+        The information that a client needs to receive in order to be able to
+        connect to a server <bcp14>SHOULD</bcp14> reach the client as
+        described in the 'bearer token issuance' sections below. It consists
+        of:
+      </t>
+      <ul spacing="compact">
+        <li>
+          <t>
+            &lt;storage_root&gt;, consisting of 'https://' followed by a
+            server host, and optionally a server port and a path prefix as per
+            <xref target="IRI"/>. Examples:
+          </t>
+          <ul spacing="compact">
+            <li>
+              'https://example.com' (host only)
+            </li>
+            <li>
+              'https://example.com:8080' (host and port)
+            </li>
+            <li>
+              'https://example.com/path/to/storage' (host, port and path
+              prefix; note there is no trailing slash)
+            </li>
+          </ul>
+        </li>
+        <li>
+          &lt;access_token&gt; as per <xref target="OAUTH"/>. The token
+          <bcp14>SHOULD</bcp14> be hard to guess and <bcp14>SHOULD NOT</bcp14>
+          be reused from one client to another. It can however be reused in
+          subsequent interactions with the same client, as long as that client
+          is still trusted. Example: 'ofb24f1ac3973e70j6vts19qr9v2eei'
+        </li>
+        <li>
+          &lt;storage_api&gt;, always 'draft-dejong-remotestorage-${VERSION}' for this
+          alternative version of the specification.
+        </li>
+      </ul>
+      <t>
+        The client can make its requests using HTTPS with CORS and bearer
+        tokens, to the URL that is the concatenation of &lt;storage_root&gt;
+        with '/' plus one or more &lt;folder&gt; '/' strings indicating a path
+        in the folder tree, followed by zero or one &lt;document&gt; strings,
+        indicating a document. For example, if &lt;storage_root&gt; is
+        "https://storage.example.com/bob", then to retrieve the folder
+        contents of the /public/documents/ folder, or to retrieve a
+        'draft.txt' document from that folder, the client would make requests
+        to, respectively:
+      </t>
+      <ul spacing="compact">
+        <li>
+          https://storage.example.com/bob/public/documents/
+        </li>
+        <li>
+          https://storage.example.com/bob/public/documents/draft.txt
+        </li>
+      </ul>
+    </section>
+
+    <section anchor="bearer-tokens-and-access-control">
+      <name>Bearer tokens and access control</name>
+      <t>
+        A bearer token represents one or more access scopes. These access
+        scopes are represented as strings of the form &lt;module&gt;
+        &lt;level&gt;, where the &lt;module&gt; string <bcp14>SHOULD</bcp14>
+        be lower-case alphanumerical, other than the reserved word 'public',
+        and &lt;level&gt; can be ':r' or ':rw'. The access the bearer token
+        gives is the sum of its access scopes, with each access scope
+        representing the following permissions:
+      </t>
+      <dl newline="false" spacing="normal">
+        <dt>'*:rw')</dt>
+        <dd>
+          any request,
+        </dd>
+        <dt>'*:r')</dt>
+        <dd>
+          any GET or HEAD request,
+        </dd>
+        <dt>&lt;module&gt; ':rw')</dt>
+        <dd>
+          any requests to paths relative to &lt;storage_root&gt; that start
+          with '/' &lt;module&gt; '/' or '/public/' &lt;module&gt; '/',
+        </dd>
+        <dt>&lt;module&gt; ':r')</dt>
+        <dd>
+          any GET or HEAD requests to paths relative to &lt;storage_root&gt;
+          that start with '/' &lt;module&gt; '/' or '/public/' &lt;module&gt;
+          '/',
+        </dd>
+      </dl>
+      <t>
+        As a special exception, GET and HEAD requests to a document (but not a
+        folder) whose path starts with '/public/' are always allowed. They, as
+        well as OPTIONS requests, can be made without a bearer token. Unless
+        <xref target="KERBEROS"/> is used (see
+        <xref target="application-first-bearer-token-issuance"/> below), all
+        other requests <bcp14>SHOULD</bcp14> present a bearer token with
+        sufficient access scope, using a header of the following form (no
+        double quotes here):
+      </t>
+      <sourcecode type="http-message"><![CDATA[
+Authorization: Bearer <access_token>
+]]></sourcecode>
+      <t>
+        In addition, providing the access token via an HTTP query parameter
+        for GET requests <bcp14>MAY</bcp14> be supported by the server,
+        although its use is not recommended, due to its security deficiencies;
+        see <xref target="BEARER" section="2.3" sectionFormat="comma"/>. If
+        supported, this <bcp14>SHOULD</bcp14> be announced through the
+        "http://tools.ietf.org/html/rfc6750#section-2.3" WebFinger property as
+        per <xref target="application-first-bearer-token-issuance"/> below.
+      </t>
+    </section>
+
+    <section anchor="application-first-bearer-token-issuance">
+      <name>Application-first bearer token issuance</name>
+      <t>
+        To make a remoteStorage server available as 'the remoteStorage of the
+        person identified by &lt;uri&gt;', exactly one link of the following
+        format <bcp14>SHOULD</bcp14> be added to the WebFinger record
+        <xref target="WEBFINGER"/> for &lt;uri&gt;:
+      </t>
+      <sourcecode><![CDATA[
+{
+  "href": <storage_root>,
+  "rel": "http://tools.ietf.org/id/draft-dejong-remotestorage",
+  "properties": {
+    "http://remotestorage.io/spec/version": <storage_api>,
+    "http://tools.ietf.org/html/rfc6749#section-4.2": <auth-dialog>,
+    "...": "...",
+  }
+}
+]]></sourcecode>
+      <t>
+        A common way of identifying persons as &lt;user&gt; at &lt;host&gt; is
+        through a URI of the format "acct:&lt;user&gt;@&lt;host&gt;". Persons
+        who use a personal domain name, not shared with any other users, can
+        be identified by a URI of the format "http://&lt;host&gt;/" (see
+        <xref target="WEBFINGER" section="4.1" sectionFormat="comma"/>).
+      </t>
+      <t>
+        Here &lt;storage_root&gt; and &lt;storage_api&gt; are as per "Session
+        description" above, and &lt;auth-dialog&gt; <bcp14>SHOULD</bcp14> be
+        either null or a URL where an OAuth 2.0 implicit-grant flow dialog
+        <xref target="OAUTH"/> is presented.
+      </t>
+      <t>
+        If &lt;auth-dialog&gt; is a URL, the user can supply their credentials
+        for accessing the account (how, is out of scope), and allow or reject
+        a request by the connecting application to obtain a bearer token for a
+        certain list of access scopes. Note that an account will often belong
+        to just one human user, but may also belong to a group of multiple
+        users (the remoteStorage of &lt;group&gt; at &lt;host&gt;).
+      </t>
+      <t>
+        If &lt;auth-dialog&gt; is null, the client will not have a way to
+        obtain an access token, and <bcp14>SHOULD</bcp14> send all requests
+        without Authorization header, and rely on Kerberos
+        <xref target="KERBEROS"/> instead for requests that would normally be
+        sent with a bearer token, but servers <bcp14>SHOULD NOT</bcp14> impose
+        any such access barriers for resources that would normally not require
+        an access token.
+      </t>
+      <t>
+        The '...' ellipses indicate that more properties may be present.
+        Non-breaking examples that have been proposed so far, include a
+        "http://tools.ietf.org/html/rfc6750#section-2.3" property, set to the
+        string value "true" if the server supports passing the bearer token in
+        the URI query parameter as per
+        <xref target="BEARER" section="2.3" sectionFormat="of"/>, instead of
+        in the request header.
+      </t>
+      <t>
+        Another example is "http://tools.ietf.org/html/rfc7233" with a string
+        value of "GET" if Content-Range headers are supported for GET requests
+        as per <xref target="RANGE"/>.
+      </t>
+      <t>
+        Both these proposals are non-breaking extensions, since the client
+        will have a way to work around it if these features are not present
+        (e.g. retrieve the protected resource asynchronously in the first
+        case, or request the entire resource in the second case).
+      </t>
+      <t>
+        A "http://remotestorage.io/spec/web-authoring" property has been
+        proposed with a string value of the fully qualified domain name to
+        which web authoring content is published if the server supports web
+        authoring as per <xref target="AUTHORING"/>. Note that this extension
+        is a breaking extension in the sense that it divides users into
+        "haves", whose remoteStorage accounts allow them to author web
+        content, and "have-nots", whose remoteStorage account does not support
+        this functionality.
+      </t>
+      <t>
+        The server <bcp14>MAY</bcp14> expire bearer tokens, and
+        <bcp14>MAY</bcp14> require the user to register applications as OAuth
+        clients before first use; if no client registration is required, the
+        server <bcp14>MUST</bcp14> ignore the value of the client_id parameter
+        in favor of relying on the origin of the redirect_uri parameter for
+        unique client identification. See
+        <xref target="ORIGIN" section="4" sectionFormat="of"/> for computing
+        the origin.
+      </t>
+      <section anchor="optional-pkce-support">
+        <name>Optional PKCE support</name>
+        <t>
+          As an optional extension, servers <bcp14>MAY</bcp14> support the
+          OAuth 2.0 Authorization Code grant with Proof Key for Code Exchange
+          (PKCE) <xref target="PKCE"/>. If supported, the server
+          <bcp14>MUST</bcp14> advertise the following WebFinger properties on
+          the remoteStorage link:
+        </t>
+        <ul spacing="compact">
+          <li>
+            "http://tools.ietf.org/html/rfc6749#section-3.1" with the
+            authorization endpoint URL,
+          </li>
+          <li>
+            "http://tools.ietf.org/html/rfc6749#section-3.2" with the token
+            endpoint URL,
+          </li>
+          <li>
+            "http://tools.ietf.org/html/rfc7636" with a string value
+            indicating supported code_challenge method(s). Servers
+            <bcp14>MUST</bcp14> support "S256". Servers
+            <bcp14>SHOULD NOT</bcp14> advertise "plain" unless "S256" is also
+            supported. Clients <bcp14>SHOULD</bcp14> use "S256".
+          </li>
+        </ul>
+        <t>
+          Clients <bcp14>SHOULD</bcp14> use PKCE when these properties are
+          present; otherwise they <bcp14>SHOULD</bcp14> use the implicit grant
+          as described above. Scope handling, redirect URI origin checks
+          <xref target="ORIGIN"/>, and bearer token usage
+          <xref target="BEARER"/> remain unchanged.
+        </t>
+        <t>
+          Note: PKCE will be required in protocol versions &gt;= 2.0.
+        </t>
+      </section>
+    </section>
+
+    <section anchor="storage-first-bearer-token-issuance">
+      <name>Storage-first bearer token issuance</name>
+      <t>
+        To request that the application connects to the user account
+        &lt;account&gt; ' ' &lt;host&gt;, providers <bcp14>MAY</bcp14>
+        redirect to applications with a 'remotestorage' field in the URL
+        fragment, with the user account as value.
+      </t>
+      <t>
+        The application <bcp14>MUST</bcp14> make sure this request is intended
+        by the user. It <bcp14>SHOULD</bcp14> ask for confirmation from the
+        user whether they want to connect to the given provider account. After
+        confirmation, it <bcp14>SHOULD</bcp14> connect to the given provider
+        account, as defined in
+        <xref target="application-first-bearer-token-issuance"/>.
+      </t>
+      <t>
+        If the 'remotestorage' field exists in the URL fragment, the
+        application <bcp14>SHOULD</bcp14> ignore any other parameters such as
+        'access_token' or 'state', to ensure compatibility with servers that
+        implement older versions of this specification.
+      </t>
+    </section>
+
+    <section anchor="example-wire-transcripts">
+      <name>Example wire transcripts</name>
+      <t>
+        The following examples are not normative ("\" indicates a line was
+        wrapped).
+      </t>
+      <section anchor="webfinger">
+        <name>WebFinger</name>
+        <t>
+          In application-first, an in-browser application might issue the
+          following request, using XMLHttpRequest and CORS:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+GET /.well-known/webfinger?resource=acct:michiel@michielbdejong.com \
+HTTP/1.1
+Host: michielbdejong.com
+]]></sourcecode>
+        <t>
+          and the server's response might look like this:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/jrd+json
+
+{
+  "links":[{
+    "href": "https://michielbdejong.com:7678/inbox",
+    "rel": "post-me-anything"
+  }, {
+    "href": "https://michielbdejong.com/me.jpg",
+    "rel": "avatar"
+  }, {
+    "href": "https://3pp.io:4439/storage/michiel",
+    "rel": "http://tools.ietf.org/id/draft-dejong-remotestorage",
+    "properties": {
+      "http://remotestorage.io/spec/version": "draft-dejong-remotest\
+orage-${VERSION}",
+      "http://tools.ietf.org/html/rfc6749#section-4.2": "https://3pp\
+.io:4439/oauth/michiel",
+      "http://tools.ietf.org/html/rfc6750#section-2.3": null,
+      "http://tools.ietf.org/html/rfc7233": null,
+      "http://remotestorage.io/spec/web-authoring": null
+    }
+  }]
+}
+]]></sourcecode>
+      </section>
+      <section anchor="oauth-dialog-form">
+        <name>OAuth dialog form</name>
+        <t>
+          Once the in-browser application has discovered the server's OAuth
+          end-point, it will typically redirect the user to this URL, in order
+          to obtain a bearer token. Say the application is hosted on
+          https://drinks-unhosted.5apps.com/ and wants read-write access to
+          the account's "myfavoritedrinks" scope:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+GET /oauth/michiel?redirect_uri=https%3A%2F%2Fdrinks-unhosted.5apps.\
+com%2F&scope=myfavoritedrinks%3Arw&client_id=https%3A%2F%2Fdrinks-un\
+hosted.5apps.com&response_type=token HTTP/1.1
+Host: 3pp.io:4439
+]]></sourcecode>
+        <t>
+          The server's response might look like this (truncated for brevity):
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Allow access?</title>
+...
+]]></sourcecode>
+      </section>
+      <section anchor="oauth-dialog-form-submission">
+        <name>OAuth dialog form submission</name>
+        <t>
+          When the user submits the form, the request would look something
+          like this:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+POST /oauth HTTP/1.1
+Host: 3pp.io:4439
+Origin: https://3pp.io:4439
+Content-Type: application/x-www-form-urlencoded
+Referer: https://3pp.io:4439/oauth/michiel?redirect_uri=https%3A%2F%\
+2Fdrinks-unhosted.5apps.com%2F&scope=myfavoritedrinks%3Arw&client_id\
+=https%3A%2F%2Fdrinks-unhosted.5apps.com&response_type=token
+
+client_id=https%3A%2F%2Fdrinks-unhosted.5apps.com&redirect_uri=https\
+%3A%2F%2Fdrinks-unhosted.5apps.com%2F&response_type=token&scope=myfa\
+voritedrinks%3Arw&username=michiel&password=something&allow=Allow
+]]></sourcecode>
+        <t>
+          To which the server could respond with a 302 redirect, back to the
+          origin of the requesting application:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 302 Found
+Location: https://drinks-unhosted.5apps.com/#access_token=j2YnGtXjzz\
+zHNjkd1CJxoQubA1o%3D&token_type=bearer
+]]></sourcecode>
+      </section>
+      <section anchor="options-preflight">
+        <name>OPTIONS preflight</name>
+        <t>
+          When an in-browser application makes a cross-origin request which
+          may affect the server-state, the browser will make a preflight
+          request first, with the OPTIONS verb, for instance:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+OPTIONS /storage/michiel/myfavoritedrinks/ HTTP/1.1
+Host: 3pp.io:4439
+Access-Control-Request-Method: GET
+Origin: https://drinks-unhosted.5apps.com
+Access-Control-Request-Headers: Authorization
+Referer: https://drinks-unhosted.5apps.com/
+]]></sourcecode>
+        <t>
+          To which the server can for instance respond:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+Access-Control-Allow-Methods: GET, PUT, DELETE
+Access-Control-Allow-Headers: Authorization, Content-Length, Content\
+-Type, Origin, X-Requested-With, If-Match, If-None-Match
+]]></sourcecode>
+      </section>
+      <section anchor="initial-put">
+        <name>Initial PUT</name>
+        <t>
+          An initial PUT may contain an 'If-None-Match: *' header, like this:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+PUT /storage/michiel/myfavoritedrinks/test HTTP/1.1
+Host: 3pp.io:4439
+Content-Length: 88
+Origin: https://drinks-unhosted.5apps.com
+Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
+Content-Type: application/json; charset=UTF-8
+Referer: https://drinks-unhosted.5apps.com/?
+If-None-Match: *
+
+{"name":"test","@context":"http://remotestorage.io/spec/modules/myfa\
+voritedrinks/drink"}
+]]></sourcecode>
+        <t>
+          And the server may respond with either a 201 Created or a 200 OK
+          status:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 201 Created
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+ETag: "1382694045000"
+]]></sourcecode>
+        <t>
+          In case the document already exists on the server, it would respond
+          with something like:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 412 Precondition Failed
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+ETag: "2182694048000"
+]]></sourcecode>
+      </section>
+      <section anchor="subsequent-put">
+        <name>Subsequent PUT</name>
+        <t>
+          A subsequent PUT may contain an 'If-Match' header referring to the
+          ETag previously returned, like this:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+PUT /storage/michiel/myfavoritedrinks/test HTTP/1.1
+Host: 3pp.io:4439
+Content-Length: 105
+Origin: https://drinks-unhosted.5apps.com
+Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
+Content-Type: application/json; charset=UTF-8
+Referer: https://drinks-unhosted.5apps.com/
+If-Match: "1382694045000"
+
+{"name":"test", "updated":true, "@context":"http://remotestorage.io/\
+spec/modules/myfavoritedrinks/drink"}
+]]></sourcecode>
+        <t>
+          And the server may respond with a 412 Precondition Failed or a 200
+          OK status:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+ETag: "2182694048000"
+]]></sourcecode>
+      </section>
+      <section anchor="get">
+        <name>GET</name>
+        <t>
+          A GET request would also include the bearer token, and optionally an
+          If-None-Match header:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+GET /storage/michiel/myfavoritedrinks/test HTTP/1.1
+Host: 3pp.io:4439
+Origin: https://drinks-unhosted.5apps.com
+Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
+Referer: https://drinks-unhosted.5apps.com/
+If-None-Match: "1382694045000", "1382694048000"
+]]></sourcecode>
+        <t>
+          And the server may respond with a 304 Not Modified status:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 304 Not Modified
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+ETag: "1382694048000"
+]]></sourcecode>
+        <t>
+          Or a 200 OK status, plus a response body:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+Content-Type: application/json; charset=UTF-8
+Content-Length: 105
+ETag: "1382694048000"
+Cache-Control: no-cache
+
+{"name":"test", "updated":true, "@context":"http://remotestorage.io/\
+spec/modules/myfavoritedrinks/drink"}
+]]></sourcecode>
+        <t>
+          If the GET URL would have been "/storage/michiel/myfavoritedrinks/",
+          a 200 OK response would have a folder description as the response
+          body:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+Content-Type: application/ld+json
+Content-Length: 222
+ETag: "1382694048000"
+Cache-Control: no-cache
+
+{"@context":"http://remotestorage.io/spec/folder-description","items\
+":{"test":{"ETag":"1382694048000","Content-Type":"application/json; \
+charset=UTF-8","Content-Length":105,"Last-Modified":"Sat, 02 Jun 201\
+8 15:58:23 GMT"}}}
+]]></sourcecode>
+        <t>
+          If the GET URL would have been a non-existing document like
+          "/storage/michiel/myfavoritedrinks/x", the response would have a 404
+          Not Found status, and no ETag header:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 404 Not Found
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+]]></sourcecode>
+      </section>
+      <section anchor="delete">
+        <name>DELETE</name>
+        <t>
+          A DELETE request may look like this:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+DELETE /storage/michiel/myfavoritedrinks/test HTTP/1.1
+Host: 3pp.io:4439
+Origin: https://drinks-unhosted.5apps.com
+Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
+Content-Type: application/json; charset=UTF-8
+Referer: https://drinks-unhosted.5apps.com/
+If-Match: "1382694045000"
+]]></sourcecode>
+        <t>
+          And the server may respond with a 412 Precondition Failed or a 200
+          OK status:
+        </t>
+        <sourcecode type="http-message"><![CDATA[
+HTTP/1.1 412 Precondition Failed
+Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
+ETag: "2182694048000"
+]]></sourcecode>
+      </section>
+    </section>
+
+    <section anchor="distributed-versioning">
+      <name>Distributed versioning</name>
+      <t>
+        This section is non-normative, and is intended to explain some of the
+        design choices concerning ETags and folder listings. At the same time
+        it will hopefully help readers who intend to develop an application
+        that uses remoteStorage as its per-user data storage. When multiple
+        clients have read/write access to the same document, versioning
+        conflicts may occur. For instance, client A may make a PUT request
+        that changes the document from version 1 to version 2, after which
+        client B may make a PUT request attempting to change the same document
+        from version 1 to version 3.
+      </t>
+      <t>
+        In this case, client B can add an 'If-Match: "1"' header, which would
+        trigger a 412 Precondition Failed response code, since the current
+        version ("2") does not match the version required as a condition by
+        the If-Match header ("1").
+      </t>
+      <t>
+        Client B is now aware of the conflict, and may consult the user,
+        saying the update to version 3 failed. The user may then choose,
+        through the user interface of client B, whether version 2 or version 3
+        should be kept, or maybe the document should be reverted on the server
+        to version 1, or a merged version 4 is needed. Client B may then make
+        a request that puts the document to the version the user wishes; this
+        time setting an 'If-Match: "2"' header instead.
+      </t>
+      <t>
+        Both client A and client B would periodically poll the root folder of
+        each scope they have access to, to see if the version of the root
+        folder changed. If it did, then one of the versions listed in there
+        will necessarily have changed, and the client can make a GET request
+        to that child folder or document, to obtain its latest version.
+      </t>
+      <t>
+        Because an update in a document will result in a version change of its
+        containing folder, and that change will propagate all the way to the
+        root folder, it is not necessary to poll each document for changes
+        individually.
+      </t>
+      <t>
+        As an example, the root folder may contain 10 directories, each of
+        which contain 10 directories, which each contain 10 documents, so
+        their paths would be for instance '/0/0/1', '/0/0/2', etcetera. Then
+        one GET request to the root folder '/' will be enough to know if any
+        of these 1000 documents has changed.
+      </t>
+      <t>
+        Say document '/7/9/2' has changed; then the GET request to '/' will
+        come back with a different ETag, and entry '7/' will have a different
+        value in its JSON content. The client could then request '/7/',
+        '/7/9/', and '/7/9/2' to narrow down the one document that caused the
+        root folder's ETag to change.
+      </t>
+      <t>
+        Note that the remoteStorage server does not get involved in the
+        conflict resolution. It keeps the canonical current version at all
+        times, and allows clients to make conditional GET and PUT requests,
+        but it is up to whichever client discovers a given version conflict,
+        to resolve it.
+      </t>
+    </section>
+
+    <section anchor="security-considerations">
+      <name>Security Considerations</name>
+      <t>
+        To prevent man-in-the-middle attacks, the use of HTTPS instead of http
+        is important for both the interface itself and all end-points involved
+        in WebFinger, OAuth, and (if present) the storage-first application
+        launch dashboard.
+      </t>
+      <t>
+        A malicious party could link to an application, but specifying a
+        remoteStorage account address that it controls, thus tricking the user
+        into using a trusted application to send sensitive data to the wrong
+        remoteStorage server. To mitigate this, applications
+        <bcp14>SHOULD</bcp14> clearly display to which remoteStorage server
+        they are sending the user's data.
+      </t>
+      <t>
+        Applications could request scopes that the user did not intend to give
+        access to. The user <bcp14>SHOULD</bcp14> always be prompted to
+        carefully review which scopes an application is requesting.
+      </t>
+      <t>
+        An application may upload malicious HTML pages and then trick the user
+        into visiting them, or upload malicious client-side scripts, that take
+        advantage of being hosted on the user's domain name. The origin on
+        which the remoteStorage server has its interface <bcp14>SHOULD</bcp14>
+        therefore NOT be used for anything else, and the user
+        <bcp14>SHOULD</bcp14> be warned not to visit any web pages on that
+        origin. In particular, the OAuth dialog and launch dashboard or token
+        revocation interface <bcp14>SHOULD</bcp14> be on a different origin
+        than the remoteStorage interface.
+      </t>
+      <t>
+        Where the use of bearer tokens is impractical, a user may choose to
+        store documents on hard-to-guess URLs <xref target="CAPABILITIES"/>
+        whose path after &lt;storage_root&gt; starts with '/public/', while
+        sharing this URL only with the intended audience. That way, only
+        parties who know the document's hard-to-guess URL, can access it. The
+        server <bcp14>SHOULD</bcp14> therefore make an effort to detect and
+        stop brute-force attacks that attempt to guess the location of such
+        documents.
+      </t>
+      <t>
+        The server <bcp14>SHOULD</bcp14> also detect and stop
+        denial-of-service attacks that aim to overwhelm its interface with too
+        much traffic.
+      </t>
+    </section>
+
+    <section anchor="iana-considerations">
+      <name>IANA Considerations</name>
+      <t>
+        This document registers the following WebFinger properties:
+      </t>
+      <ul spacing="compact">
+        <li>
+          "http://remotestorage.io/spec/version"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc6749#section-3.1"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc6749#section-3.2"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc6749#section-4.2"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc6750#section-2.3"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc7233"
+        </li>
+        <li>
+          "http://tools.ietf.org/html/rfc7636"
+        </li>
+        <li>
+          "http://remotestorage.io/spec/web-authoring"
+        </li>
+      </ul>
+    </section>
+
+    <section anchor="acknowledgments">
+      <name>Acknowledgments</name>
+      <t>
+        The authors would like to thank everybody who contributed to the
+        development of this protocol, including Kenny Bentley, Javier Diaz,
+        Daniel Groeber, Bjarni Runar, Jan Wildeboer, Charles Schultz, Peter
+        Svensson, Valer Mischenko, Michiel Leenaars, Jan-Christoph Borchardt,
+        Garret Alfert, Max Wiehle, Melvin Carvalho, Martin Stadler, Geoffroy
+        Couprie, Niklas Cathor, Marco Stahl, James Coglan, Ken Eucker, Daniel
+        Brolund, elf Pavlik, Nick Jennings, Markus Sabadello, Steven te
+        Brinke, Matthias Treydte, Rick van Rein, Mark Nottingham, Julian
+        Reschke, Markus Lanthaler, and Markus Unterwaditzer, among many
+        others.
+      </t>
+    </section>
+  </middle>
+
+  <back>
+    <displayreference target="HTTP11" to="HTTP/1.1"/>
+    <displayreference target="HTTP2" to="HTTP/2"/>
+    <references>
+      <name>References</name>
+      <references>
+        <name>Normative References</name>
+        <reference anchor="WORDS">
+          <front>
+            <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+            <author initials="S." surname="Bradner"/>
+            <date month="March" year="1997"/>
+          </front>
+          <seriesInfo name="BCP" value="14"/>
+          <seriesInfo name="RFC" value="2119"/>
+        </reference>
+        <reference anchor="IRI">
+          <front>
+            <title>Internationalized Resource Identifiers (IRIs)</title>
+            <author initials="M." surname="Duerst"/>
+            <author initials="M." surname="Suignard"/>
+            <date month="January" year="2005"/>
+          </front>
+          <seriesInfo name="RFC" value="3987"/>
+        </reference>
+        <reference anchor="URI">
+          <front>
+            <title>Uniform Resource Identifier (URI): Generic Syntax</title>
+            <author initials="T." surname="Berners-Lee"/>
+            <author initials="R." surname="Fielding"/>
+            <author initials="L." surname="Masinter"/>
+            <date month="January" year="2005"/>
+          </front>
+          <seriesInfo name="STD" value="66"/>
+          <seriesInfo name="RFC" value="3986"/>
+        </reference>
+        <reference anchor="WEBFINGER">
+          <front>
+            <title>WebFinger</title>
+            <author initials="P." surname="Jones"/>
+            <author initials="G." surname="Salgueiro"/>
+            <author initials="M." surname="Jones"/>
+            <author initials="J." surname="Smarr"/>
+            <date month="September" year="2013"/>
+          </front>
+          <seriesInfo name="RFC" value="7033"/>
+        </reference>
+        <reference anchor="OAUTH">
+          <front>
+            <title>The OAuth 2.0 Authorization Framework</title>
+            <author initials="D." surname="Hardt" role="editor"/>
+            <date month="October" year="2012"/>
+          </front>
+          <seriesInfo name="RFC" value="6749"/>
+          <refcontent>Section 4.2: Implicit Grant</refcontent>
+        </reference>
+        <reference anchor="PKCE">
+          <front>
+            <title>Proof Key for Code Exchange by OAuth Public Clients</title>
+            <author initials="N." surname="Sakimura" role="editor"/>
+            <author initials="J." surname="Bradley"/>
+            <author initials="N." surname="Agarwal"/>
+            <date month="September" year="2015"/>
+          </front>
+          <seriesInfo name="RFC" value="7636"/>
+        </reference>
+        <reference anchor="ORIGIN">
+          <front>
+            <title>The Web Origin Concept</title>
+            <author initials="A." surname="Barth"/>
+            <date month="December" year="2011"/>
+          </front>
+          <seriesInfo name="RFC" value="6454"/>
+          <refcontent>Section 4: Origin of a URI</refcontent>
+        </reference>
+      </references>
+      <references>
+        <name>Informative References</name>
+        <reference anchor="HTTPS">
+          <front>
+            <title>HTTP Semantics</title>
+            <author initials="R." surname="Fielding" role="editor"/>
+            <author initials="M." surname="Nottingham" role="editor"/>
+            <author initials="J." surname="Reschke" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="STD" value="97"/>
+          <seriesInfo name="RFC" value="9110"/>
+          <refcontent>Section 4.2.2: https URI Scheme</refcontent>
+        </reference>
+        <reference anchor="HTTP">
+          <front>
+            <title>HTTP Semantics</title>
+            <author initials="R." surname="Fielding" role="editor"/>
+            <author initials="M." surname="Nottingham" role="editor"/>
+            <author initials="J." surname="Reschke" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="STD" value="97"/>
+          <seriesInfo name="RFC" value="9110"/>
+        </reference>
+        <reference anchor="HTTP11">
+          <front>
+            <title>HTTP/1.1</title>
+            <author initials="R." surname="Fielding" role="editor"/>
+            <author initials="M." surname="Nottingham" role="editor"/>
+            <author initials="J." surname="Reschke" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="STD" value="99"/>
+          <seriesInfo name="RFC" value="9112"/>
+        </reference>
+        <reference anchor="COND">
+          <front>
+            <title>HTTP Semantics</title>
+            <author initials="R." surname="Fielding" role="editor"/>
+            <author initials="M." surname="Nottingham" role="editor"/>
+            <author initials="J." surname="Reschke" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="STD" value="97"/>
+          <seriesInfo name="RFC" value="9110"/>
+          <refcontent>Section 13: Conditional Requests</refcontent>
+        </reference>
+        <reference anchor="RANGE">
+          <front>
+            <title>HTTP Semantics</title>
+            <author initials="R." surname="Fielding" role="editor"/>
+            <author initials="M." surname="Nottingham" role="editor"/>
+            <author initials="J." surname="Reschke" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="STD" value="97"/>
+          <seriesInfo name="RFC" value="9110"/>
+          <refcontent>Section 14: Range Requests</refcontent>
+        </reference>
+        <reference anchor="HTTP2">
+          <front>
+            <title>HTTP/2</title>
+            <author initials="M." surname="Thomson" role="editor"/>
+            <author initials="C." surname="Benfield" role="editor"/>
+            <date month="June" year="2022"/>
+          </front>
+          <seriesInfo name="RFC" value="9113"/>
+        </reference>
+        <reference anchor="JSON-LD" target="http://www.w3.org/TR/2014/REC-json-ld-20140116/">
+          <front>
+            <title>JSON-LD 1.0</title>
+            <author initials="M." surname="Sporny"/>
+            <author initials="G." surname="Kellogg"/>
+            <author initials="M." surname="Lanthaler"/>
+            <date month="January" year="2014"/>
+          </front>
+          <refcontent>W3C Recommendation</refcontent>
+        </reference>
+        <reference anchor="CORS" target="https://fetch.spec.whatwg.org/#http-cors-protocol">
+          <front>
+            <title>Fetch Living Standard</title>
+            <author>
+              <organization>WHATWG</organization>
+            </author>
+          </front>
+          <refcontent>CORS protocol</refcontent>
+        </reference>
+        <reference anchor="KERBEROS">
+          <front>
+            <title>The Kerberos Network Authentication Service (V5)</title>
+            <author initials="C." surname="Neuman"/>
+            <author initials="T." surname="Yu"/>
+            <author initials="S." surname="Hartman"/>
+            <author initials="K." surname="Raeburn"/>
+            <date month="July" year="2005"/>
+          </front>
+          <seriesInfo name="RFC" value="4120"/>
+        </reference>
+        <reference anchor="BEARER">
+          <front>
+            <title>The OAuth 2.0 Authorization Framework: Bearer Token Usage</title>
+            <author initials="M." surname="Jones"/>
+            <author initials="D." surname="Hardt"/>
+            <date month="October" year="2012"/>
+          </front>
+          <seriesInfo name="RFC" value="6750"/>
+        </reference>
+        <reference anchor="AUTHORING" target="https://github.com/michielbdejong/resite/wiki/Using-remoteStorage-for-web-authoring">
+          <front>
+            <title>Using remoteStorage for web authoring</title>
+            <author>
+              <organization>reSite wiki</organization>
+            </author>
+            <date month="September" year="2014"/>
+          </front>
+        </reference>
+        <reference anchor="CAPABILITIES" target="http://www.w3.org/TR/capability-urls/">
+          <front>
+            <title>Good Practices for Capability URLs</title>
+            <author initials="J." surname="Tennison" role="editor"/>
+            <date month="February" year="2014"/>
+          </front>
+        </reference>
+      </references>
+    </references>
+  </back>
+</rfc>
