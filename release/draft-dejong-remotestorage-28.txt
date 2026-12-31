@@ -5,8 +5,8 @@
 Network Working Group                                      M. B. de Jong
 Internet-Draft                                                 F. Kooman
 Intended status: Standards Track                                S. Kippe
-Expires: 4 July 2027                                       (independent)
-                                                        31 December 2026
+Expires: 3 July 2027                                       (independent)
+                                                        30 December 2026
 
 
                            remoteStorage 1.0
@@ -37,7 +37,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 4 July 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 1]
+de Jong, et al.            Expires 3 July 2027                  [Page 1]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 2]
+de Jong, et al.            Expires 3 July 2027                  [Page 2]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -165,7 +165,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 3]
+de Jong, et al.            Expires 3 July 2027                  [Page 3]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 4]
+de Jong, et al.            Expires 3 July 2027                  [Page 4]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 5]
+de Jong, et al.            Expires 3 July 2027                  [Page 5]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 6]
+de Jong, et al.            Expires 3 July 2027                  [Page 6]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 7]
+de Jong, et al.            Expires 3 July 2027                  [Page 7]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 8]
+de Jong, et al.            Expires 3 July 2027                  [Page 8]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -501,7 +501,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                  [Page 9]
+de Jong, et al.            Expires 3 July 2027                  [Page 9]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 10]
+de Jong, et al.            Expires 3 July 2027                 [Page 10]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 11]
+de Jong, et al.            Expires 3 July 2027                 [Page 11]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 12]
+de Jong, et al.            Expires 3 July 2027                 [Page 12]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 13]
+de Jong, et al.            Expires 3 July 2027                 [Page 13]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 14]
+de Jong, et al.            Expires 3 July 2027                 [Page 14]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 15]
+de Jong, et al.            Expires 3 July 2027                 [Page 15]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 16]
+de Jong, et al.            Expires 3 July 2027                 [Page 16]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 17]
+de Jong, et al.            Expires 3 July 2027                 [Page 17]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 18]
+de Jong, et al.            Expires 3 July 2027                 [Page 18]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 19]
+de Jong, et al.            Expires 3 July 2027                 [Page 19]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 20]
+de Jong, et al.            Expires 3 July 2027                 [Page 20]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                remoteStorage                December 2026
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 21]
+de Jong, et al.            Expires 3 July 2027                 [Page 21]
 
 Internet-Draft                remoteStorage                December 2026
 
@@ -1229,4 +1229,4 @@ Authors' Addresses
 
 
 
-de Jong, et al.            Expires 4 July 2027                 [Page 22]
+de Jong, et al.            Expires 3 July 2027                 [Page 22]
