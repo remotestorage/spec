@@ -1,10 +1,10 @@
 INTERNET DRAFT                                      Michiel B. de Jong
-Document: draft-dejong-remotestorage-${VERSION}                  (independent)
+Document: draft-dejong-remotestorage-27                  (independent)
                                                              F. Kooman
                                                          (independent)
                                                               S. Kippe
 Intended Status: Proposed Standard                       (independent)
-Expires: ${EXPIRES}                                 ${DATE}
+Expires: 18 December 2026                                 12 June 2026
 
 
                           remoteStorage 1.0
@@ -34,11 +34,11 @@ Status of this Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on ${EXPIRES}.
+   This Internet-Draft will expire on 18 December 2026.
 
 Copyright Notice
 
-   Copyright (c) ${YEAR} IETF Trust and the persons identified as the
+   Copyright (c) 2026 IETF Trust and the persons identified as the
    document authors. All rights reserved.
 
    This document is subject to BCP 78 and the IETF Trust's Legal
@@ -48,6 +48,13 @@ Copyright Notice
    carefully, as they describe your rights and restrictions with respect
    to this document.  Code Components extracted from this document must
    include Simplified BSD License text as described in Section 4.e of
+
+
+de Jong                                                         [Page 1]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
    the Trust Legal Provisions and are provided without warranty as
    described in the Simplified BSD License.
 Table of Contents
@@ -70,17 +77,17 @@ Table of Contents
      12.3. OAuth dialog form submission.............................15
      12.4. OPTIONS preflight........................................15
      12.5. Initial PUT..............................................16
-     12.6. Subsequent PUT...........................................17
+     12.6. Subsequent PUT...........................................16
      12.7. GET......................................................17
      12.8. DELETE...................................................18
   13. Distributed versioning........................................19
   14. Security Considerations.......................................20
   15. IANA Considerations...........................................21
   16. Acknowledgments...............................................21
-  17. References....................................................22
-     17.1. Normative References.....................................22
-     17.2. Informative References...................................23
-  18. Authors' addresses............................................24
+  17. References....................................................21
+     17.1. Normative References.....................................21
+     17.2. Informative References...................................22
+  18. Authors' addresses............................................23
 
 
 1.  Introduction
@@ -91,6 +98,13 @@ Table of Contents
     metaphor for addressing data on the storage is that of folders
     containing documents and subfolders. The actions the interface
     exposes are:
+
+
+de Jong                                                         [Page 2]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
 
        *  GET a folder: retrieve the names and current versions of the
           documents and subfolders currently contained by the folder
@@ -133,6 +147,13 @@ Table of Contents
        * item name
        * item type (folder or document)
        * current version (ETag)
+
+
+
+de Jong                                                         [Page 3]
+
+Internet-Draft              remoteStorage                      June 2026
+
 
     The list also contains, for each document in the list:
 
@@ -177,6 +198,13 @@ Table of Contents
     Item names MAY contain all characters, before URI_ENCODE, except '/'
     and the null character '\0' and MUST NOT have zero length. Item
     names MUST NOT be equal to '.' or to '..', as those have a special
+
+
+de Jong                                                         [Page 4]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     semantic in URIs (Section 5.2.4 of [URI]).
 
     A document description is a map containing one string-valued 'ETag'
@@ -220,6 +248,13 @@ Table of Contents
 
     GET requests to empty folders SHOULD be responded to with a folder
     description with no items (the items field set to '{}'). However, an
+
+
+de Jong                                                         [Page 5]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     empty folder MUST NOT be listed as an item in its parent folder.
 
     PUT and DELETE requests only need to be made to documents, and never
@@ -263,6 +298,13 @@ Table of Contents
          section 7.2].
 
     If no valid Content-Type header was received as part of a PUT
+
+
+de Jong                                                         [Page 6]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     request, the server MAY refuse to process the request, and instead
     respond with a descriptive error message in the body, as well as a
     http response code from the 4xx range.
@@ -306,6 +348,13 @@ Table of Contents
        * 404 for all DELETE, GET and HEAD requests to documents that do
              not exist on the storage,
        * 409 for a PUT request where any folder name in the path
+
+
+de Jong                                                         [Page 7]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
              clashes with an existing document's name at the same
              level, or where the document name coincides with an
              existing folder's name at the same level.
@@ -349,6 +398,13 @@ Table of Contents
     A provider MAY offer version rollback functionality to its users,
     but this specification does not define the interface for that.
 
+
+
+de Jong                                                         [Page 8]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
 7. CORS headers
 
     All responses MUST carry CORS headers [CORS]. The server MUST also
@@ -374,7 +430,7 @@ Table of Contents
          can however be reused in subsequent interactions with the same
          client, as long as that client is still trusted. Example:
          'ofb24f1ac3973e70j6vts19qr9v2eei'
-       * <storage_api>, always 'draft-dejong-remotestorage-${VERSION}' for this
+       * <storage_api>, always 'draft-dejong-remotestorage-27' for this
          alternative version of the specification.
 
     The client can make its requests using HTTPS with CORS and bearer
@@ -391,6 +447,13 @@ Table of Contents
     * https://storage.example.com/bob/public/documents/draft.txt
 
 9. Bearer tokens and access control
+
+
+
+de Jong                                                         [Page 9]
+
+Internet-Draft              remoteStorage                      June 2026
+
 
     A bearer token represents one or more access scopes. These access
     scopes are represented as strings of the form <module> <level>,
@@ -435,6 +498,13 @@ Table of Contents
     <uri>:
 
     {
+
+
+de Jong                                                        [Page 10]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
       "href": <storage_root>,
       "rel": "http://tools.ietf.org/id/draft-dejong-remotestorage",
       "properties": {
@@ -479,6 +549,13 @@ Table of Contents
     string value of "GET" if Content-Range headers are supported for
     GET requests as per [RANGE].
 
+
+de Jong                                                        [Page 11]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
+
     Both these proposals are non-breaking extensions, since the client
     will have a way to work around it if these features are not present
     (e.g. retrieve the protected resource asynchronously in the first
@@ -521,22 +598,12 @@ Table of Contents
     Scope handling, redirect URI origin checks [ORIGIN], and bearer
     token usage [BEARER] remain unchanged.
 
-    The token endpoint MAY also issue a refresh token along with the
-    access token [REFRESH]. Clients that receive one SHOULD use it at
-    the same token endpoint to obtain a new access token when the
-    current one expires (for instance, when a request receives a 401
-    response), rather than asking the user to authorize again. Clients
-    MUST NOT rely on receiving a refresh token, and MUST be prepared for
-    a refresh to be rejected, in which case they need a new
-    authorization as described above. When a refresh response contains
-    a new refresh token, the client MUST use it in place of the old one.
-    When several requests need a new access token at the same time,
-    clients SHOULD perform a single refresh and share its result,
-    rather than submitting the same refresh token more than once.
 
-    Servers that issue refresh tokens to these public clients MUST
-    either sender-constrain them or rotate them on every use, as per
-    sections 2.2.2 and 4.14 of [OAUTH-SECURITY].
+
+de Jong                                                        [Page 12]
+
+Internet-Draft              remoteStorage                      June 2026
+
 
     Note: PKCE will be required in protocol versions >= 2.0.
 
@@ -581,6 +648,13 @@ g.com HTTP/1.1
          {
            "links":[{
              "href": "https://michielbdejong.com:7678/inbox",
+
+
+de Jong                                                        [Page 13]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
              "rel": "post-me-anything"
            }, {
              "href": "https://michielbdejong.com/me.jpg",
@@ -591,7 +665,7 @@ g.com HTTP/1.1
 e",
              "properties": {
                "http://remotestorage.io/spec/version": "draft-dejong-re\
-motestorage-${VERSION}",
+motestorage-27",
                "http://tools.ietf.org/html/rfc6749#section-4.2": "https\
 ://3pp.io:4439/oauth/michiel",
                "http://tools.ietf.org/html/rfc6750#section-2.3": null,
@@ -623,6 +697,13 @@ unhosted.5apps.com&response_type=token HTTP/1.1
           <head>
             <title>Allow access?</title>
         ...
+
+
+
+de Jong                                                        [Page 14]
+
+Internet-Draft              remoteStorage                      June 2026
+
 
 12.3. OAuth dialog form submission
 
@@ -667,6 +748,13 @@ low
         HTTP/1.1 200 OK
         Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
         Access-Control-Allow-Methods: GET, PUT, DELETE
+
+
+de Jong                                                        [Page 15]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
         Access-Control-Allow-Headers: Authorization, Content-Length, Co\
 ntent-Type, Origin, X-Requested-With, If-Match, If-None-Match
 
@@ -710,6 +798,13 @@ ntent-Type, Origin, X-Requested-With, If-Match, If-None-Match
         Content-Length: 91
         Origin: https://drinks-unhosted.5apps.com
         Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
+
+
+de Jong                                                        [Page 16]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
         Content-Type: application/json; charset=UTF-8
         Referer: https://drinks-unhosted.5apps.com/
         If-Match: "1382694045000"
@@ -753,6 +848,13 @@ e.io/spec/modules/myfavoritedrinks/drink"}
 
         {"name":"test", "updated":true, "@context":"http://remotestora\
 ge.io/spec/modules/myfavoritedrinks/drink"}
+
+
+de Jong                                                        [Page 17]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
 
     If the GET URL would have been "/storage/michiel/myfavoritedrinks/",
     a 200 OK response would have a folder description as the response
@@ -798,6 +900,13 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
 
 
 
+de Jong                                                        [Page 18]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
+
+
 13. Distributed versioning
 
     This section is non-normative, and is intended to explain some of
@@ -839,6 +948,13 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
     each of which contain 10 directories, which each contain 10
     documents, so their paths would be for instance '/0/0/1', '/0/0/2',
     etcetera. Then one GET request to the root folder '/' will be
+
+
+de Jong                                                        [Page 19]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     enough to know if any of these 1000 documents has changed.
 
     Say document '/7/9/2' has changed; then the GET request to '/' will
@@ -882,6 +998,13 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
 
     Where the use of bearer tokens is impractical, a user may choose to
     store documents on hard-to-guess URLs [CAPABILITIES] whose path
+
+
+de Jong                                                        [Page 20]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     after <storage_root> starts with '/public/', while sharing this URL
     only with the intended audience. That way, only parties who know the
     document's hard-to-guess URL, can access it. The server SHOULD
@@ -925,6 +1048,13 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
         Levels", BCP 14, RFC 2119, March 1997.
 
     [IRI]
+
+
+de Jong                                                        [Page 21]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
         Duerst, M., "Internationalized Resource Identifiers (IRIs)",
         RFC 3987, January 2005.
 
@@ -944,15 +1074,6 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
         Sakimura, N. (ed), Bradley, J., and Agarwal, N., "Proof Key
         for Code Exchange by OAuth Public Clients", RFC 7636,
         September 2015.
-
-    [REFRESH]
-        "Section 6: Refreshing an Access Token", in: Hardt, D. (ed),
-        "The OAuth 2.0 Authorization Framework", RFC6749, October 2012.
-
-    [OAUTH-SECURITY]
-        Lodderstedt, T., Bradley, J., Labunets, A., and Fett, D., "Best
-        Current Practice for OAuth 2.0 Security", BCP 240, RFC 9700,
-        January 2025.
 
     [ORIGIN]
         "Section 4: Origin of a URI", in: Barth, A., "The Web Origin
@@ -977,6 +1098,13 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
 
     [HTTP/2]
         M. Belshe, R. Peon, M. Thomson, Ed. "Hypertext Transfer Protocol
+
+
+de Jong                                                        [Page 22]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
         Version 2 (HTTP/2)", RFC7540, May 2015.
 
     [JSON-LD]
@@ -1020,8 +1148,56 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
     Email: fkooman@tuxed.net
 
 
+
+
+de Jong                                                        [Page 23]
+
+Internet-Draft              remoteStorage                      June 2026
+
+
     S. Kippe
     (independent)
 
     Email: sebastian@kip.pe
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+de Jong                                                        [Page 24]

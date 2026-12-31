@@ -20,6 +20,17 @@ General questions, inquiries, feedback, and discussions are also welcome
 
 ## Build
 
-To build a new version, first edit `build.js` (lines 1 and 2), then run:
+The source is `source.xml`, in the [RFCXML v3](https://authors.ietf.org/rfcxml-vocabulary)
+format. Building requires Node.js and the IETF's
+[xml2rfc](https://pypi.org/project/xml2rfc/) tool:
 
-    node build.js
+    pipx install xml2rfc
+
+To build a new version, first edit the version number in `build.js`, then run
+it with the date of submission, or without a date to use today's:
+
+    node build.js YYYY-MM-DD
+
+This writes two files to `release/`: the `.xml` file to
+[submit](https://datatracker.ietf.org/submit/), and the `.txt` file that
+xml2rfc makes from it.
