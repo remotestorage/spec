@@ -4,7 +4,7 @@ Document: draft-dejong-remotestorage-${VERSION}                  (independent)
                                                          (independent)
                                                               S. Kippe
 Intended Status: Proposed Standard                       (independent)
-Expires: ${EXPIRES}                                 ${DATE}
+Expires: ${EXPIRES}${GAP}${DATE}
 
 
                           remoteStorage 1.0
@@ -47,9 +47,10 @@ Copyright Notice
    publication of this document.  Please review these documents
    carefully, as they describe your rights and restrictions with respect
    to this document.  Code Components extracted from this document must
-   include Simplified BSD License text as described in Section 4.e of
+   include Revised BSD License text as described in Section 4.e of
    the Trust Legal Provisions and are provided without warranty as
-   described in the Simplified BSD License.
+   described in the Revised BSD License.
+
 Table of Contents
 
    1. Introduction...................................................2
@@ -81,7 +82,6 @@ Table of Contents
      17.1. Normative References.....................................21
      17.2. Informative References...................................22
   18. Authors' addresses............................................23
-
 
 1.  Introduction
 
@@ -146,7 +146,7 @@ Table of Contents
 4. Requests
 
     Client-to-server requests SHOULD be made over HTTPS [HTTPS], and
-    servers MUST comply with HTTP/1.1 [HTTP]. Specifically, they
+    servers MUST comply with HTTP/1.1 [HTTP/1.1]. Specifically, they
     MUST support chunked transfer coding on PUT requests. Servers MAY
     also offer an optional switch to HTTP/2 [HTTP/2].
 
@@ -183,8 +183,8 @@ Table of Contents
     field, one string-valued 'Content-Type', one integer-valued
     'Content-Length' field, and one string-valued 'Last-Modified' field.
     They represent the document's current version, its content type, its
-    content length, and last-modfied date respectively. The
-    last-modified date MUST be formatted as HTTP-date (Section 7.1.1.1
+    content length, and last-modified date respectively. The
+    last-modified date MUST be formatted as HTTP-date (Section 5.6.7
     of [HTTP]). Note that content length is measured in octets (bytes),
     not in characters.
 
@@ -207,7 +207,7 @@ Table of Contents
              "ETag": "DEADBEEFDEADBEEFDEADBEEF",
              "Content-Type": "image/jpeg",
              "Content-Length": 82352,
-             "Last-Modified": "Sat, 2 Jun 2018 15:58:23 GMT"
+             "Last-Modified": "Sat, 02 Jun 2018 15:58:23 GMT"
            },
            "def/": {
              "ETag": "1337ABCD1337ABCD1337ABCD"
@@ -260,15 +260,15 @@ Table of Contents
          document's new content type,
        * its version being updated, as well as that of its parent folder
          and further ancestor folders, using a strong validator [HTTP,
-         section 7.2].
+         section 8.8].
 
     If no valid Content-Type header was received as part of a PUT
     request, the server MAY refuse to process the request, and instead
-    respond with a descriptive error message in the body, as well as a
-    http response code from the 4xx range.
+    respond with a descriptive error message in the body, as well as an
+    HTTP response code from the 4xx range.
 
     RemoteStorage does not place any restrictions on the value of
-    Content-Type other than what is defined in [HTTP, section 3.1.1.5].
+    Content-Type other than what is defined in [HTTP, section 8.3].
 
     The response MUST contain a strong ETag header, with the document's
     new version (for instance a hash of its contents) as its value.
@@ -290,7 +290,7 @@ Table of Contents
 
 5. Response codes
 
-    Response codes SHOULD be given as defined by [HTTP, section 6] and
+    Response codes SHOULD be given as defined by [HTTP, section 15] and
     [BEARER, section 3.1]. The following is a non-normative list of
     status codes that are likely to occur in practice:
 
@@ -411,7 +411,7 @@ Table of Contents
                    <storage_root> that start with
                    '/' <module> '/' or '/public/' <module> '/',
 
-    As a special exceptions, GET and HEAD requests to a document (but
+    As a special exception, GET and HEAD requests to a document (but
     not a folder) whose path starts with '/public/' are always allowed.
     They, as well as OPTIONS requests, can be made without a bearer
     token.  Unless [KERBEROS] is used (see section 10 below), all other
@@ -420,10 +420,10 @@ Table of Contents
 
        Authorization: Bearer <access_token>
 
-    In addition, providing the access token via a HTTP query parameter
+    In addition, providing the access token via an HTTP query parameter
     for GET requests MAY be supported by the server, although its use
     is not recommended, due to its security deficiencies; see [BEARER,
-    section 2.3]. If supported, this SHOULD be announce through the
+    section 2.3]. If supported, this SHOULD be announced through the
     "http://tools.ietf.org/html/rfc6750#section-2.3" WebFinger property
     as per section 10 below.
 
@@ -500,7 +500,7 @@ Table of Contents
     redirect_uri parameter for unique client identification. See section
     4 of [ORIGIN] for computing the origin.
 
-10.1 Optional PKCE support
+10.1. Optional PKCE support
 
     As an optional extension, servers MAY support the OAuth 2.0
     Authorization Code grant with Proof Key for Code Exchange (PKCE)
@@ -595,7 +595,7 @@ motestorage-${VERSION}",
         GET /oauth/michiel?redirect_uri=https%3A%2F%2Fdrinks-unhosted.5\
 apps.com%2F&scope=myfavoritedrinks%3Arw&client_id=https%3A%2F%2Fdrinks-\
 unhosted.5apps.com&response_type=token HTTP/1.1
-        Host: 3pp.io
+        Host: 3pp.io:4439
 
     The server's response might look like this (truncated for brevity):
 
@@ -659,7 +659,7 @@ ntent-Type, Origin, X-Requested-With, If-Match, If-None-Match
 
         PUT /storage/michiel/myfavoritedrinks/test HTTP/1.1
         Host: 3pp.io:4439
-        Content-Length: 91
+        Content-Length: 88
         Origin: https://drinks-unhosted.5apps.com
         Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
         Content-Type: application/json; charset=UTF-8
@@ -690,7 +690,7 @@ ntent-Type, Origin, X-Requested-With, If-Match, If-None-Match
 
         PUT /storage/michiel/myfavoritedrinks/test HTTP/1.1
         Host: 3pp.io:4439
-        Content-Length: 91
+        Content-Length: 105
         Origin: https://drinks-unhosted.5apps.com
         Authorization: Bearer j2YnGtXjzzzHNjkd1CJxoQubA1o=
         Content-Type: application/json; charset=UTF-8
@@ -730,7 +730,7 @@ e.io/spec/modules/myfavoritedrinks/drink"}
         HTTP/1.1 200 OK
         Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
         Content-Type: application/json; charset=UTF-8
-        Content-Length: 106
+        Content-Length: 105
         ETag: "1382694048000"
         Cache-Control: no-cache
 
@@ -744,14 +744,14 @@ ge.io/spec/modules/myfavoritedrinks/drink"}
         HTTP/1.1 200 OK
         Access-Control-Allow-Origin: https://drinks-unhosted.5apps.com
         Content-Type: application/ld+json
-        Content-Length: 171
+        Content-Length: 222
         ETag: "1382694048000"
         Cache-Control: no-cache
 
-        {"@context":"http://remotestorage.io/spec/folder-version","ite\
-ms":{"test":{"ETag":"1382694048000","Content-Type":"application/json; \
-charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
-5:58:23 GMT"}}}
+        {"@context":"http://remotestorage.io/spec/folder-description",\
+"items":{"test":{"ETag":"1382694048000","Content-Type":"application/jso\
+n; charset=UTF-8","Content-Length":105,"Last-Modified":"Sat, 02 Jun 201\
+8 15:58:23 GMT"}}}
 
     If the GET URL would have been a non-existing document like
     "/storage/michiel/myfavoritedrinks/x", the response would have a 404
@@ -796,7 +796,7 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
     In this case, client B can add an 'If-Match: "1"' header, which
     would trigger a 412 Precondition Failed response code, since the
     current version ("2") does not match the version required as a
-    condition by the header If-Match header ("1").
+    condition by the If-Match header ("1").
 
     Client B is now aware of the conflict, and may consult the user,
     saying the update to version 3 failed. The user may then choose,
@@ -886,7 +886,7 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
       * "http://tools.ietf.org/html/rfc7636"
       * "http://remotestorage.io/spec/web-authoring"
 
-16. Acknowledgements
+16. Acknowledgments
 
     The authors would like to thank everybody who contributed to the
     development of this protocol, including Kenny Bentley, Javier Diaz,
@@ -916,7 +916,7 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
         Syntax", RFC 3986, January 2005.
 
     [WEBFINGER]
-        Jones, P., Salguerio, G., Jones, M, and Smarr, J.,
+        Jones, P., Salgueiro, G., Jones, M., and Smarr, J.,
         "WebFinger", RFC7033, September 2013.
 
     [OAUTH]
@@ -935,33 +935,40 @@ charset=UTF-8","Content-Length":106,"Last-Modified":"Sat, 2 Jun 2018 1\
 17.2. Informative References
 
     [HTTPS]
-        Rescorla, E., "HTTP Over TLS", RFC2818, May 2000.
+        "Section 4.2.2: https URI Scheme", in: Fielding, R. (ed),
+        Nottingham, M. (ed), and Reschke, J. (ed), "HTTP Semantics",
+        STD 97, RFC 9110, June 2022.
 
     [HTTP]
-        Fielding et al., "Hypertext Transfer Protocol (HTTP/1.1):
-        Semantics and Content", RFC7231, June 2014.
+        Fielding, R. (ed), Nottingham, M. (ed), and Reschke, J. (ed),
+        "HTTP Semantics", STD 97, RFC 9110, June 2022.
+
+    [HTTP/1.1]
+        Fielding, R. (ed), Nottingham, M. (ed), and Reschke, J. (ed),
+        "HTTP/1.1", STD 99, RFC 9112, June 2022.
 
     [COND]
-        Fielding et al., "Hypertext Transfer Protocol (HTTP/1.1):
-        Conditional Requests", RFC7232, June 2014.
+        "Section 13: Conditional Requests", in: Fielding, R. (ed),
+        Nottingham, M. (ed), and Reschke, J. (ed), "HTTP Semantics",
+        STD 97, RFC 9110, June 2022.
 
     [RANGE]
-        Fielding et al., "Hypertext Transfer Protocol (HTTP/1.1):
-        Conditional Requests", RFC7233, June 2014.
+        "Section 14: Range Requests", in: Fielding, R. (ed),
+        Nottingham, M. (ed), and Reschke, J. (ed), "HTTP Semantics",
+        STD 97, RFC 9110, June 2022.
 
     [HTTP/2]
-        M. Belshe, R. Peon, M. Thomson, Ed. "Hypertext Transfer Protocol
-        Version 2 (HTTP/2)", RFC7540, May 2015.
+        Thomson, M. (ed), and Benfield, C. (ed), "HTTP/2", RFC 9113,
+        June 2022.
 
     [JSON-LD]
         M. Sporny, G. Kellogg, M. Lanthaler, "JSON-LD 1.0", W3C
-        Proposed Recommendation,
+        Recommendation,
         http://www.w3.org/TR/2014/REC-json-ld-20140116/, January 2014.
 
     [CORS]
-        van Kesteren, Anne (ed), "Cross-Origin Resource Sharing --
-        W3C Candidate Recommendation 29 January 2013",
-        http://www.w3.org/TR/cors/, January 2013.
+        "CORS protocol", in: WHATWG, "Fetch Living Standard",
+        https://fetch.spec.whatwg.org/#http-cors-protocol
 
     [KERBEROS]
         C. Neuman et al., "The Kerberos Network Authentication Service
