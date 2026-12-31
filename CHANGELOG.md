@@ -11,6 +11,7 @@
 * Corrected the examples: the `@context` of the folder description, the
   `Content-Length` values, the date format and a missing port number.
 * Fixed typos and updated the licence name in the boilerplate text.
+* The draft is now written in RFCXML, so the layout of the text has changed.
 
 ## [draft-dejong-remotestorage-27.txt](https://author-tools.ietf.org/iddiff?url1=draft-dejong-remotestorage-26&url2=draft-dejong-remotestorage-27&difftype=--html)
 
